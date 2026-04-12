@@ -1,35 +1,53 @@
-#include <SimpleDHT.h>
+#include <Arduino.h>
+#include <DHT.h>
 
-// for DHT11, 
-//      VCC: 5V or 3V
-//      GND: GND
-//      DATA: 2
-int pinDHT11 = 18;
-SimpleDHT11 dht11(pinDHT11);
+namespace {
+#if defined(TENSTARC3)
+constexpr uint8_t DHT_PIN = 3;
+#else
+constexpr uint8_t DHT_PIN = 18;
+#endif
+
+#if defined(SENSOR_DHT22)
+constexpr uint8_t DHT_TYPE = DHT22;
+constexpr const char* DHT_NAME = "DHT22";
+#else
+constexpr uint8_t DHT_TYPE = DHT11;
+constexpr const char* DHT_NAME = "DHT11";
+#endif
+
+constexpr unsigned long READ_INTERVAL_MS = 2000;
+
+DHT dht(DHT_PIN, DHT_TYPE);
+}
 
 void setup() {
   Serial.begin(115200);
+  delay(1000);
+
+  dht.begin();
+
+  Serial.println();
+  Serial.print(DHT_NAME);
+  Serial.println(" serial monitor start");
+  Serial.print("pin: ");
+  Serial.println(DHT_PIN);
 }
 
 void loop() {
-  // start working...
-  Serial.println("=================================");
-  Serial.println("Sample DHT11...");
-  
-  // read without samples.
-  byte temperature = 0;
-  byte humidity = 0;
-  int err = SimpleDHTErrSuccess;
-  if ((err = dht11.read(&temperature, &humidity, NULL)) != SimpleDHTErrSuccess) {
-    Serial.print("Read DHT11 failed, err="); Serial.print(SimpleDHTErrCode(err));
-    Serial.print(","); Serial.println(SimpleDHTErrDuration(err)); delay(1000);
-    return;
+  const float humidity = dht.readHumidity();
+  const float temperature = dht.readTemperature();
+
+  if (isnan(humidity) || isnan(temperature)) {
+    Serial.print(DHT_NAME);
+    Serial.println(" read failed");
+  } else {
+    Serial.print("temp: ");
+    Serial.print(temperature, 1);
+    Serial.print(" C, hum: ");
+    Serial.print(humidity, 1);
+    Serial.println(" %");
   }
-  
-  Serial.print("Sample OK: ");
-  Serial.print((int)temperature); Serial.print(" *C, "); 
-  Serial.print((int)humidity); Serial.println(" H");
-  
-  // DHT11 sampling rate is 1HZ.
-  delay(1500);
+
+  delay(READ_INTERVAL_MS);
 }
